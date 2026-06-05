@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Préstamos - FIM</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Supabase UMD explícito, sin defer -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-graduation-cap logo-icon"></i>
+                <h2>FIM - Préstamos</h2>
+            </div>
+            <nav class="sidebar-menu">
+                <button class="menu-item active" onclick="cambiarPestaña('modulo-prestamos', this)">
+                    <i class="fa-solid fa-key"></i> Préstamos
+                </button>
+                <button class="menu-item" onclick="cambiarPestaña('modulo-reportes', this)">
+                    <i class="fa-solid fa-chart-bar"></i> Reportes
+                </button>
+                <button class="menu-item" onclick="cambiarPestaña('modulo-equipos', this)">
+                    <i class="fa-solid fa-laptop"></i> Equipos
+                </button>
+                <button class="menu-item" onclick="cambiarPestaña('modulo-usuarios', this)">
+                    <i class="fa-solid fa-users"></i> Usuarios
+                </button>
+                <button class="menu-item" onclick="cambiarPestaña('modulo-carreras', this)">
+                    <i class="fa-solid fa-graduation-cap"></i> Carreras
+                </button>
+                <button class="menu-item" onclick="cambiarPestaña('modulo-unidades', this)">
+                    <i class="fa-solid fa-school"></i> Unidades
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <p>Sistema FIM</p>
+                <span class="status-badge connected" id="badge-conexion">Conectando...</span>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <div class="search-bar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Buscar registros..." id="input-busqueda">
+                </div>
+                <div class="user-profile">
+                    <span class="user-name">Administrador FIM</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <div class="content-body">
+
+                <!-- MÓDULO PRÉSTAMOS -->
+                <section id="modulo-prestamos" class="tab-content active">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-key" style="color:#2563eb;margin-right:.5rem;"></i>Registro de Préstamos</h1>
+                        <p>Gestión de salidas y devoluciones de equipos de la facultad.</p>
+                    </div>
+                    <div class="card-form-container">
+                        <form id="form-prestamo" class="loan-form">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label><i class="fa-solid fa-user"></i> Usuario (Alumno/Profesor)</label>
+                                    <select id="select-usuario" required>
+                                        <option value="">— Cargando usuarios... —</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fa-solid fa-laptop"></i> Equipo Disponible</label>
+                                    <select id="select-equipo" required>
+                                        <option value="">— Cargando equipos... —</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fa-solid fa-calendar-check"></i> Retorno Estimado</label>
+                                    <input type="datetime-local" id="fecha-retorno" required>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fa-solid fa-note-sticky"></i> Observaciones</label>
+                                    <input type="text" id="obs-prestamo" placeholder="Accesorios entregados, condiciones, etc.">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-plus"></i> Registrar Préstamo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <h2 class="sub-title"><i class="fa-solid fa-clock" style="color:#f59e0b;"></i> Préstamos Activos</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Equipo</th>
+                                <th>Fecha Salida</th>
+                                <th>Retorno Estimado</th>
+                                <th>Observaciones</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-prestamos">
+                            <tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MÓDULO REPORTES -->
+                <section id="modulo-reportes" class="tab-content">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-chart-bar" style="color:#2563eb;margin-right:.5rem;"></i>Reportes y Estadísticas</h1>
+                        <p>Historial completo de préstamos y estado actual del inventario.</p>
+                    </div>
+
+                    <div id="reporte-stats" class="stats-grid">
+                        <!-- Se llena dinámicamente -->
+                    </div>
+
+                    <h2 class="sub-title">Historial Completo de Préstamos</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Equipo</th>
+                                <th>Fecha Salida</th>
+                                <th>Retorno Est.</th>
+                                <th>Devolución Real</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-historial">
+                            <tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MÓDULO EQUIPOS -->
+                <section id="modulo-equipos" class="tab-content">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-laptop" style="color:#2563eb;margin-right:.5rem;"></i>Administración de Equipos</h1>
+                        <p>Altas, bajas y consultas del inventario de la facultad.</p>
+                    </div>
+                    <div class="card-form-container">
+                        <form id="form-equipo">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Nombre del Equipo</label>
+                                    <input type="text" id="eq-nombre" required placeholder="Ej: Proyector Epson PowerLite">
+                                </div>
+                                <div class="form-group">
+                                    <label>Categoría</label>
+                                    <input type="text" id="eq-categoria" required placeholder="Video, Cómputo, Redes...">
+                                </div>
+                                <div class="form-group">
+                                    <label>Número de Inventario</label>
+                                    <input type="text" id="eq-inventario" required placeholder="FIM-XXX-00">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-plus"></i> Guardar Equipo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Nombre</th><th>Categoría</th><th>Inventario</th><th>Estado</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tabla-equipos">
+                            <tr><td colspan="5" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MÓDULO USUARIOS -->
+                <section id="modulo-usuarios" class="tab-content">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-users" style="color:#2563eb;margin-right:.5rem;"></i>Catálogo de Usuarios</h1>
+                        <p>Control de alumnos y docentes autorizados para préstamos.</p>
+                    </div>
+                    <div class="card-form-container">
+                        <form id="form-usuario">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Nombre Completo</label>
+                                    <input type="text" id="usr-nombre" required placeholder="Apellido Apellido, Nombre">
+                                </div>
+                                <div class="form-group">
+                                    <label>Matrícula / N° Empleado</label>
+                                    <input type="text" id="usr-identificacion" required placeholder="Ej: 04561239 o EMP-001">
+                                </div>
+                                <div class="form-group">
+                                    <label>Tipo de Usuario</label>
+                                    <select id="usr-tipo" required>
+                                        <option value="Alumno">Alumno</option>
+                                        <option value="Profesor">Profesor</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Carrera</label>
+                                    <select id="select-carrera-usr">
+                                        <option value="">Sin carrera / Tronco Común</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-plus"></i> Registrar Usuario
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Nombre</th><th>ID</th><th>Tipo</th><th>Carrera</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tabla-usuarios">
+                            <tr><td colspan="5" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MÓDULO CARRERAS -->
+                <section id="modulo-carreras" class="tab-content">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-graduation-cap" style="color:#2563eb;margin-right:.5rem;"></i>Gestión de Carreras</h1>
+                    </div>
+                    <div class="card-form-container">
+                        <form id="form-carrera">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Nombre de la Carrera</label>
+                                    <input type="text" id="car-nombre" required placeholder="Ej: Ingeniería de Software">
+                                </div>
+                                <div class="form-group">
+                                    <label>Unidad Académica</label>
+                                    <select id="select-unidad-car" required>
+                                        <option value="">Cargando unidades...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-plus"></i> Agregar Carrera
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Carrera</th><th>Unidad Académica</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tabla-carreras">
+                            <tr><td colspan="3" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MÓDULO UNIDADES -->
+                <section id="modulo-unidades" class="tab-content">
+                    <div class="page-title">
+                        <h1><i class="fa-solid fa-school" style="color:#2563eb;margin-right:.5rem;"></i>Unidades Académicas</h1>
+                    </div>
+                    <div class="card-form-container">
+                        <form id="form-unidad">
+                            <div class="form-group">
+                                <label>Nombre de la Unidad</label>
+                                <input type="text" id="uni-nombre" required placeholder="Ej: Facultad de Ingeniería Mochis">
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-plus"></i> Registrar Unidad
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Unidad Académica</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tabla-unidades">
+                            <tr><td colspan="2" style="text-align:center;padding:2rem;color:#94a3b8;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- CORRECCIÓN: app.js al final del body, sin defer -->
+    <script src="app.js"></script>
+
+    <script>
+        // Actualizar badge de conexión una vez que app.js cargó
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const badge = document.getElementById('badge-conexion');
+                if (badge) {
+                    badge.textContent = 'Conectado';
+                    badge.className = 'status-badge connected';
+                }
+            }, 1500);
+        });
+
+        // Cambiar a reportes carga el historial
+        const _cambiarPestaña = window.cambiarPestaña;
+        window.cambiarPestaña = function(moduloId, elemento) {
+            _cambiarPestaña(moduloId, elemento);
+            if (moduloId === 'modulo-reportes' && typeof cargarReportes === 'function') {
+                cargarReportes();
+            }
+        };
+    </script>
+</body>
+</html>
